@@ -16,7 +16,7 @@ IST = timezone(timedelta(hours=5, minutes=30))
 
 # In-memory cache: (rounded_lat, rounded_lon) -> (timestamp, data)
 _WEATHER_CACHE: Dict[str, Any] = {}
-CACHE_TTL_SECONDS = 600  # 10 minutes
+CACHE_TTL_SECONDS = 60  # 1 minute (reduced from 10 minutes for fresher data)
 
 # WMO Weather interpretation codes (WW) with farmer-friendly bilingual descriptions
 WMO_CODES = {
@@ -52,7 +52,8 @@ class WeatherService:
     def get_weather(
         latitude: float = 26.8467,
         longitude: float = 80.9462,
-        location_name: str = "Lucknow Farm, Uttar Pradesh"
+        location_name: str = "Lucknow Farm, Uttar Pradesh",
+        force_refresh: bool = False
     ) -> Dict[str, Any]:
         """Fetch single authoritative micro-climate forecast from Open-Meteo in Asia/Kolkata timezone.
 
@@ -61,7 +62,7 @@ class WeatherService:
         cache_key = f"{round(latitude, 2)}_{round(longitude, 2)}"
         now_ts = time.time()
 
-        if cache_key in _WEATHER_CACHE:
+        if not force_refresh and cache_key in _WEATHER_CACHE:
             timestamp, cached_data = _WEATHER_CACHE[cache_key]
             if now_ts - timestamp < CACHE_TTL_SECONDS:
                 return cached_data

@@ -7,7 +7,7 @@ window.AgroModules['weather-intelligence'] = {
     const apiBase = window.AGROAI_API_BASE || (window.location.origin);
     let weather = null;
     try {
-      const res = await fetch(`${apiBase}/api/v1/weather?lat=26.8467&lon=80.9462&_t=${Date.now()}`);
+      const res = await fetch(`${apiBase}/api/v1/weather?lat=26.8467&lon=80.9462&force_refresh=true&_t=${Date.now()}`);
       if (res.ok) {
         weather = await res.json();
       }
@@ -106,6 +106,9 @@ window.AgroModules['weather-intelligence'] = {
             <div class="flex items-center gap-space-xs bg-surface-container px-space-md py-2 rounded-full border border-outline-variant/30">
               <span class="material-symbols-outlined text-secondary text-[18px]">location_on</span>
               <span class="font-label-md font-semibold text-on-surface">${isHi ? 'लखनऊ फार्म, उत्तर प्रदेश' : 'Lucknow Farm, Uttar Pradesh'}</span>
+              <button onclick="window.AgroModules['weather-intelligence'].render(document.getElementById('app-viewport'), window.AgroAppState)" class="ml-2 p-1.5 rounded-lg text-outline hover:text-primary hover:bg-surface-container-high transition-colors" title="${isHi ? 'ताज़ा करें' : 'Refresh Weather'}" aria-label="${isHi ? 'मौसम ताज़ा करें' : 'Refresh Weather'}">
+                <span class="material-symbols-outlined text-[16px]">refresh</span>
+              </button>
             </div>
           </div>
 

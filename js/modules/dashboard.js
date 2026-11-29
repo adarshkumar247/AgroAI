@@ -7,8 +7,7 @@ window.AgroModules.dashboard = {
     const apiBase = window.AGROAI_API_BASE || (window.location.origin);
     let summaryData = null;
     try {
-      const res = await fetch(`${apiBase}/api/v1/dashboard/summary?_t=${Date.now()}`);
-      if (res.ok) {
+      const res = await fetch(`${apiBase}/api/v1/dashboard/summary?_t=${Date.now()}`);      if (res.ok) {
         summaryData = await res.json();
       }
     } catch (e) {
