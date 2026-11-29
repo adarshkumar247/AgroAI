@@ -16,7 +16,7 @@ IST = timezone(timedelta(hours=5, minutes=30))
 
 # In-memory cache: (rounded_lat, rounded_lon) -> (timestamp, data)
 _WEATHER_CACHE: Dict[str, Any] = {}
-CACHE_TTL_SECONDS = 600  # 10 minutes to avoid Open-Meteo rate limits
+CACHE_TTL_SECONDS = 60  # 1 minute for near-instant updates
 _MAX_RETRIES = 3
 _RETRY_BACKOFF_SECONDS = 2
 
