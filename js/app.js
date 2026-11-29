@@ -391,7 +391,7 @@ window.AgroGreeting = {
     if (window.AgroAuth.isAuthenticated()) {
       window.AgroWeather.syncHeaderWeather();
     }
-    // Periodically sync weather every 5 minutes
+    // Periodically sync weather every 2 minutes
     setInterval(() => {
       if (window.AgroAuth.isAuthenticated()) {
         window.AgroWeather.syncHeaderWeather();

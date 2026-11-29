@@ -246,11 +246,11 @@ window.AgroModules['weather-intelligence'] = {
       </div>
     `;
     
-    // Auto-refresh weather every 5 minutes
+    // Auto-refresh weather every 2 minutes
     setTimeout(() => {
       if (container && container.parentElement) {
         window.AgroModules['weather-intelligence'].render(container, state);
       }
-    }, 5 * 60 * 1000);
+    }, 2 * 60 * 1000);
   }
 };

@@ -16,7 +16,7 @@ IST = timezone(timedelta(hours=5, minutes=30))
 
 # In-memory cache: (rounded_lat, rounded_lon) -> (timestamp, data)
 _WEATHER_CACHE: Dict[str, Any] = {}
-CACHE_TTL_SECONDS = 60  # 1 minute (reduced from 10 minutes for fresher data)
+CACHE_TTL_SECONDS = 30  # 30 seconds for near-instant updates
 
 # WMO Weather interpretation codes (WW) with farmer-friendly bilingual descriptions
 WMO_CODES = {
