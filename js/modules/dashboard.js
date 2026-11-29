@@ -64,7 +64,7 @@ window.AgroModules.dashboard = {
             <div class="flex flex-col gap-space-xs">
               <div class="flex items-center gap-space-xs">
                 <span class="font-headline-lg text-headline-lg text-on-surface font-extrabold tracking-tight">
-                  ${isHi ? `नमस्ते, ${farmerName} जी` : `Good morning, ${farmerName}`}
+                  ${window.AgroGreeting ? (isHi ? `${window.AgroGreeting.getGreeting('hi')}, ${farmerName} जी` : `${window.AgroGreeting.getGreeting('en')}, ${farmerName}`) : (isHi ? `नमस्ते, ${farmerName} जी` : `Good morning, ${farmerName}`)}
                 </span>
                 <span class="text-headline-lg animate-bounce">🌱</span>
               </div>
