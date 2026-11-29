@@ -46,7 +46,14 @@ def init_db():
         # Firebase not configured — skip demo user creation (app still starts)
         return
 
+    db = get_db()
+    if db is None:
+        # Firestore client not accessible — app still starts without Firebase
+        return
+
     users = users_collection()
+    if users is None:
+        return
 
     # Ensure demo user exists
     demo_docs = list(users.where("email", "==", DEMO_USER_EMAIL).limit(1).stream())
@@ -67,6 +74,8 @@ def init_db():
         })
 
     # Assign any orphaned scans (without user_id) to the demo user
-    orphaned = list(scans_collection().where("user_id", "==", None).limit(50).stream())
-    for doc in orphaned:
-        doc.reference.update({"user_id": DEMO_USER_ID})
+    scans_col = scans_collection()
+    if scans_col is not None:
+        orphaned = list(scans_col.where("user_id", "==", None).limit(50).stream())
+        for doc in orphaned:
+            doc.reference.update({"user_id": DEMO_USER_ID})
