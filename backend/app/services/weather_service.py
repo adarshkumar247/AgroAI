@@ -16,7 +16,9 @@ IST = timezone(timedelta(hours=5, minutes=30))
 
 # In-memory cache: (rounded_lat, rounded_lon) -> (timestamp, data)
 _WEATHER_CACHE: Dict[str, Any] = {}
-CACHE_TTL_SECONDS = 30  # 30 seconds for near-instant updates
+CACHE_TTL_SECONDS = 600  # 10 minutes to avoid Open-Meteo rate limits
+_MAX_RETRIES = 3
+_RETRY_BACKOFF_SECONDS = 2
 
 # WMO Weather interpretation codes (WW) with farmer-friendly bilingual descriptions
 WMO_CODES = {
@@ -80,8 +82,18 @@ class WeatherService:
 
         try:
             req = urllib.request.Request(url, headers={"User-Agent": "AgroAI-SmartAg/1.0"})
-            with urllib.request.urlopen(req, timeout=10) as resp:
-                raw = json.loads(resp.read().decode("utf-8"))
+            last_error = None
+            for attempt in range(_MAX_RETRIES):
+                try:
+                    with urllib.request.urlopen(req, timeout=10) as resp:
+                        raw = json.loads(resp.read().decode("utf-8"))
+                    break
+                except Exception as e:
+                    last_error = e
+                    if attempt < _MAX_RETRIES - 1:
+                        time.sleep(_RETRY_BACKOFF_SECONDS * (attempt + 1))
+            else:
+                raise last_error
 
             current = raw.get("current", {})
             daily = raw.get("daily", {})
