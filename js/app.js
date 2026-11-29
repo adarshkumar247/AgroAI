@@ -21,6 +21,8 @@ window.AgroI18n = {
         window.AgroModules[curRoute].render(viewport, window.AgroAppState);
       }
     }
+    // Update greeting for the new language
+    window.AgroGreeting.sync();
   },
   isHindi: function() {
     return this.getLanguage() === 'hi';
@@ -158,6 +160,33 @@ window.AgroWeather = {
     } catch (e) {
       console.warn('Header weather sync notice:', e);
     }
+  }
+};
+
+// Global Greeting + Live Time for Header
+window.AgroGreeting = {
+  GREETINGS: {
+    hi: { morning: 'सुप्रभात', afternoon: 'शुभ दोपहर', evening: 'शुभ संध्या', night: 'शुभ रात्रि' },
+    en: { morning: 'Good Morning', afternoon: 'Good Afternoon', evening: 'Good Evening', night: 'Good Night' }
+  },
+  getGreeting: function(lang) {
+    const h = new Date().getHours();
+    let key = 'morning';
+    if (h >= 12 && h < 17) key = 'afternoon';
+    else if (h >= 17 && h < 21) key = 'evening';
+    else key = 'night';
+    return this.GREETINGS[lang][key];
+  },
+  sync: function() {
+    const lang = window.AgroI18n.getLanguage();
+    const greetingEl = document.getElementById('header-greeting-text');
+    const timeEl = document.getElementById('header-time-text');
+    if (!greetingEl || !timeEl) return;
+    greetingEl.innerText = this.getGreeting(lang);
+    const now = new Date();
+    const hh = String(now.getHours()).padStart(2, '0');
+    const mm = String(now.getMinutes()).padStart(2, '0');
+    timeEl.innerText = hh + ':' + mm;
   }
 };
 
@@ -357,6 +386,7 @@ window.AgroWeather = {
   window.addEventListener('DOMContentLoaded', () => {
     window.AgroAuth.updateUserUI();
     window.AgroI18n.updateStaticUI();
+    window.AgroGreeting.sync();
     if (window.AgroAuth.isAuthenticated()) {
       window.AgroWeather.syncHeaderWeather();
     }
@@ -366,6 +396,10 @@ window.AgroWeather = {
         window.AgroWeather.syncHeaderWeather();
       }
     }, 5 * 60 * 1000);
+    // Update greeting + time every minute
+    setInterval(() => {
+      window.AgroGreeting.sync();
+    }, 60 * 1000);
   });
 
   // Global Quick Action Handler
