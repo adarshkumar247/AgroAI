@@ -52,6 +52,11 @@ class AgroDiseaseClassifier(nn.Module):
         for name, param in self.backbone.features.named_parameters():
             param.requires_grad = not freeze
 
+    def unfreeze_backbone(self, freeze: bool = False):
+        """Unfreeze (or re-freeze) the backbone feature extractor for fine-tuning."""
+        for name, param in self.backbone.features.named_parameters():
+            param.requires_grad = not freeze
+
     def unfreeze_head(self):
         """Ensure classifier head parameters are always trainable."""
         for param in self.backbone.classifier.parameters():

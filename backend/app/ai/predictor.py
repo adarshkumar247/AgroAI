@@ -30,7 +30,7 @@ class CropDiseasePredictor:
         self.model: Optional[AgroDiseaseClassifier] = None
         self.class_names: List[str] = []
         self.is_trained: bool = False
-        self.confidence_threshold = 0.55
+        self.confidence_threshold = 0.0  # Always return a prediction; no low-confidence rejection
 
         self.load_model()
 
