@@ -4,9 +4,10 @@ window.AgroModules = window.AgroModules || {};
 window.AgroModules['weather-intelligence'] = {
   render: async function(container, state) {
     const isHi = window.AgroI18n ? window.AgroI18n.isHindi() : true;
+    const apiBase = window.AGROAI_API_BASE || (window.location.origin);
     let weather = null;
     try {
-      const res = await fetch('http://127.0.0.1:8000/api/v1/weather?lat=26.8467&lon=80.9462');
+      const res = await fetch(`${apiBase}/api/v1/weather?lat=26.8467&lon=80.9462&_t=${Date.now()}`);
       if (res.ok) {
         weather = await res.json();
       }
@@ -241,5 +242,12 @@ window.AgroModules['weather-intelligence'] = {
         </div>
       </div>
     `;
+    
+    // Auto-refresh weather every 5 minutes
+    setTimeout(() => {
+      if (container && container.parentElement) {
+        window.AgroModules['weather-intelligence'].render(container, state);
+      }
+    }, 5 * 60 * 1000);
   }
 };

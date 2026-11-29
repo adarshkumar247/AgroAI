@@ -145,7 +145,8 @@ window.AgroAuth = {
 window.AgroWeather = {
   syncHeaderWeather: async function() {
     try {
-      const res = await fetch('http://127.0.0.1:8000/api/v1/weather/current');
+      const apiBase = window.AGROAI_API_BASE || (window.location.origin);
+      const res = await fetch(`${apiBase}/api/v1/weather/current?_t=${Date.now()}`);
       if (res.ok) {
         const data = await res.json();
         const pill = document.getElementById('header-weather-pill');

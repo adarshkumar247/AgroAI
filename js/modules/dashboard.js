@@ -4,9 +4,10 @@ window.AgroModules = window.AgroModules || {};
 window.AgroModules.dashboard = {
   render: async function(container, state) {
     const isHi = window.AgroI18n ? window.AgroI18n.isHindi() : true;
+    const apiBase = window.AGROAI_API_BASE || (window.location.origin);
     let summaryData = null;
     try {
-      const res = await fetch('http://127.0.0.1:8000/api/v1/dashboard/summary');
+      const res = await fetch(`${apiBase}/api/v1/dashboard/summary?_t=${Date.now()}`);
       if (res.ok) {
         summaryData = await res.json();
       }
