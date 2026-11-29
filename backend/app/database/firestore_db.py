@@ -32,8 +32,15 @@ def get_firebase_app():
             if os.path.exists(cred_path):
                 cred = credentials.Certificate(cred_path)
             else:
-                # Fall back to default application credentials (e.g. Render / GCP)
-                cred = credentials.ApplicationDefault()
+                # Try loading from JSON string env var (Render / production)
+                cred_json = os.getenv("FIREBASE_SERVICE_ACCOUNT_JSON")
+                if cred_json:
+                    import json
+                    cred_info = json.loads(cred_json)
+                    cred = credentials.Certificate(cred_info)
+                else:
+                    # Fall back to default application credentials (e.g. Render / GCP)
+                    cred = credentials.ApplicationDefault()
             _FIREBASE_APP = firebase_admin.initialize_app(cred)
         except Exception:
             # Firebase credentials not available — app will run without Firestore
