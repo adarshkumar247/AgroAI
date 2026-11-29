@@ -55,7 +55,12 @@ def get_db():
         app = get_firebase_app()
         if app is None:
             return None
-        _db = firestore.client()
+        try:
+            _db = firestore.client()
+        except Exception:
+            # Firebase not accessible — run without Firestore
+            _db = None
+            return None
     return _db
 
 
@@ -66,12 +71,21 @@ def close_db():
 
 # Collection references (lazy, initialized on first use)
 def users_collection():
-    return get_db().collection(COLLECTION_USERS)
+    db = get_db()
+    if db is None:
+        return None
+    return db.collection(COLLECTION_USERS)
 
 
 def user_sessions_collection():
-    return get_db().collection(COLLECTION_USER_SESSIONS)
+    db = get_db()
+    if db is None:
+        return None
+    return db.collection(COLLECTION_USER_SESSIONS)
 
 
 def scans_collection():
-    return get_db().collection(COLLECTION_SCANS)
+    db = get_db()
+    if db is None:
+        return None
+    return db.collection(COLLECTION_SCANS)
