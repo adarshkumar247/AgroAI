@@ -3,7 +3,6 @@ import uuid
 from datetime import datetime
 from typing import List, Optional
 from fastapi import UploadFile, HTTPException
-from sqlalchemy.orm import Session
 
 from backend.app.models.scan import Scan
 from backend.app.ai.predictor import predictor
@@ -11,24 +10,30 @@ from backend.app.ai.predictor import predictor
 UPLOAD_DIR = os.path.join(os.path.dirname(os.path.dirname(os.path.dirname(__file__))), "uploads")
 os.makedirs(UPLOAD_DIR, exist_ok=True)
 
+
 class ScanService:
     @staticmethod
-    def get_all_scans(db: Session, user_id: Optional[str] = None) -> List[Scan]:
-        query = db.query(Scan)
+    def get_all_scans(db, user_id: Optional[str] = None) -> List[Scan]:
+        query = Scan.query(db)
         if user_id:
-            query = query.filter(Scan.user_id == user_id)
-        return query.order_by(Scan.created_at.desc()).all()
+            query = query.filter(("user_id", user_id))
+        scans = query.all()
+        # Sort in Python to avoid Firestore composite index requirement
+        scans.sort(key=lambda s: s.created_at if hasattr(s.created_at, "timestamp") else str(s.created_at), reverse=True)
+        return scans
 
     @staticmethod
-    def get_scan_by_id(db: Session, scan_id: str, user_id: Optional[str] = None) -> Optional[Scan]:
-        query = db.query(Scan).filter(Scan.id == scan_id)
-        if user_id:
-            query = query.filter(Scan.user_id == user_id)
-        return query.first()
+    def get_scan_by_id(db, scan_id: str, user_id: Optional[str] = None) -> Optional[Scan]:
+        scan = Scan.get_by_id(db, scan_id)
+        if not scan:
+            return None
+        if user_id and scan.user_id != user_id:
+            return None
+        return scan
 
     @staticmethod
     async def create_scan(
-        db: Session,
+        db,
         image_file: UploadFile,
         crop_hint: Optional[str] = None,
         symptoms: Optional[str] = None,
@@ -43,7 +48,7 @@ class ScanService:
             raise HTTPException(status_code=400, detail=f"Unsupported file format '{ext}'. Allowed: {allowed_extensions}")
 
         # Generate unique scan ID
-        count = db.query(Scan).count() + 1
+        count = Scan.query(db).count() + 1
         scan_id = f"scan_{count:03d}"
 
         # Save file safely
@@ -80,8 +85,6 @@ class ScanService:
             immediate_action=ai_result["immediate_action"],
             created_at=datetime.utcnow()
         )
-        db.add(db_scan)
-        db.commit()
-        db.refresh(db_scan)
+        db_scan.save(db)
 
         return db_scan

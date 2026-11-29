@@ -1,25 +1,26 @@
 """AgroAI Dashboard & Farm Insights Data Integration Service.
 
-Aggregates real statistics from the SQLite database (actual scans, disease distribution,
+Aggregates real statistics from Firestore (actual scans, disease distribution,
 average confidence, and recent diagnostic logs) and blends with live Open-Meteo micro-climate.
-Does not fabricate fake sensor telemetry or synthetic scan counts.
 """
 
 from typing import Dict, Any, List, Optional
-from sqlalchemy.orm import Session
 from backend.app.models.scan import Scan
 from backend.app.models.user import User
 from backend.app.services.weather_service import WeatherService
 
+
 class DashboardService:
     @staticmethod
-    def get_summary(db: Session, user: Optional[User] = None) -> Dict[str, Any]:
-        """Aggregate actual SQLite database records and live weather telemetry."""
-        # 1. Real SQLite Scan Metrics (User-Scoped if authenticated)
-        query = db.query(Scan)
+    def get_summary(db, user: Optional[User] = None) -> Dict[str, Any]:
+        """Aggregate actual Firestore records and live weather telemetry."""
+        # 1. Real Scan Metrics (User-Scoped if authenticated)
+        query = Scan.query(db)
         if user:
-            query = query.filter(Scan.user_id == user.id)
-        scans = query.order_by(Scan.created_at.desc()).all()
+            query = query.filter(("user_id", user.id))
+        scans = query.all()
+        # Sort in Python to avoid Firestore composite index requirement
+        scans.sort(key=lambda s: s.created_at if hasattr(s.created_at, "timestamp") else str(s.created_at), reverse=True)
         total_scans = len(scans)
 
         healthy_count = 0
@@ -51,14 +52,13 @@ class DashboardService:
                 "severity": s.severity,
                 "stage": s.stage,
                 "image_url": s.image_path,
-                "created_at": s.created_at.strftime("%b %d, %H:%M") if s.created_at else "Recently"
+                "created_at": s.created_at.strftime("%b %d, %H:%M") if hasattr(s.created_at, "strftime") else str(s.created_at)[:16],
             })
 
         # 2. Real Micro-climate Data from Open-Meteo
         weather = WeatherService.get_weather()
 
         # 3. Transparent Farm Insights Metrics
-        # Real calculation based on active scans
         return {
             "farm_overview": {
                 "location": user.location if (user and user.location) else "Lucknow Farm, Uttar Pradesh",
@@ -68,7 +68,7 @@ class DashboardService:
                 "attention_needed_count": attention_count,
                 "foliar_health_score_pct": health_score_pct,
                 "average_model_confidence": avg_confidence,
-                "data_source": "Live SQLite Database (agroai.db)"
+                "data_source": "Firebase Firestore (users, scans collections)"
             },
             "recent_activity": recent_scans_data,
             "disease_distribution": disease_counts,

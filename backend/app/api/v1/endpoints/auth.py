@@ -1,6 +1,4 @@
 from fastapi import APIRouter, Depends, UploadFile, File, status
-from sqlalchemy.orm import Session
-
 from backend.app.database.session import get_db
 from backend.app.schemas.auth import (
     UserRegisterRequest,
@@ -30,7 +28,7 @@ def _to_user_response(user: User) -> UserResponse:
     )
 
 @router.post("/register", response_model=AuthResponse, status_code=status.HTTP_201_CREATED)
-def register(req: UserRegisterRequest, db: Session = Depends(get_db)):
+def register(req: UserRegisterRequest, db = Depends(get_db)):
     """Register a new farmer account and issue an authentication session token."""
     user, token = AuthService.register_user(db, req)
     return AuthResponse(
@@ -40,7 +38,7 @@ def register(req: UserRegisterRequest, db: Session = Depends(get_db)):
     )
 
 @router.post("/login", response_model=AuthResponse)
-def login(req: UserLoginRequest, db: Session = Depends(get_db)):
+def login(req: UserLoginRequest, db = Depends(get_db)):
     """Authenticate with email and password to receive an access token."""
     user, token = AuthService.authenticate_user(db, req.email, req.password)
     return AuthResponse(
@@ -57,7 +55,7 @@ def get_me(current_user: User = Depends(get_current_user)):
 @router.post("/logout")
 def logout(
     token: str = Depends(extract_token),
-    db: Session = Depends(get_db),
+    db = Depends(get_db),
     current_user: User = Depends(get_current_user)
 ):
     """Invalidate current farmer session token."""
@@ -67,7 +65,7 @@ def logout(
 @router.put("/profile", response_model=UserResponse)
 def update_profile(
     req: ProfileUpdateRequest,
-    db: Session = Depends(get_db),
+    db = Depends(get_db),
     current_user: User = Depends(get_current_user)
 ):
     """Update profile settings for the currently authenticated farmer."""
@@ -77,7 +75,7 @@ def update_profile(
 @router.post("/profile/photo", response_model=UserResponse)
 async def upload_profile_photo(
     file: UploadFile = File(...),
-    db: Session = Depends(get_db),
+    db = Depends(get_db),
     current_user: User = Depends(get_current_user)
 ):
     """Upload or update profile photo for current user."""
@@ -93,7 +91,7 @@ async def upload_profile_photo(
 
 @router.delete("/profile/photo", response_model=UserResponse)
 def delete_profile_photo(
-    db: Session = Depends(get_db),
+    db = Depends(get_db),
     current_user: User = Depends(get_current_user)
 ):
     """Remove custom profile photo for current user and revert to default avatar."""

@@ -11,7 +11,6 @@ import hashlib
 import secrets
 from typing import Optional
 from fastapi import Header, HTTPException, Depends, status
-from sqlalchemy.orm import Session
 
 from backend.app.database.session import get_db
 
@@ -69,7 +68,7 @@ def extract_token(
 
 def get_optional_current_user(
     token: Optional[str] = Depends(extract_token),
-    db: Session = Depends(get_db)
+    db = Depends(get_db)
 ):
     """Retrieve the currently authenticated User if a valid session token is provided."""
     if not token:

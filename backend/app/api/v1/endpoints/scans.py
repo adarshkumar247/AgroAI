@@ -1,6 +1,6 @@
 from typing import List, Optional
+from datetime import datetime
 from fastapi import APIRouter, Depends, File, Form, UploadFile, HTTPException, Query
-from sqlalchemy.orm import Session
 
 from backend.app.database.session import get_db
 from backend.app.schemas.scan import ScanResponse
@@ -10,12 +10,20 @@ from backend.app.models.user import User
 
 router = APIRouter()
 
+
+def _created_at_str(dt) -> Optional[str]:
+    if not dt:
+        return None
+    if isinstance(dt, str):
+        return dt
+    return dt.isoformat() if hasattr(dt, "isoformat") else str(dt)
+
 @router.post("", response_model=ScanResponse, status_code=201)
 async def create_scan(
     image: UploadFile = File(...),
     crop: Optional[str] = Form(None),
     symptoms: Optional[str] = Form(None),
-    db: Session = Depends(get_db),
+    db = Depends(get_db),
     current_user: Optional[User] = Depends(get_optional_current_user)
 ):
     scan = await ScanService.create_scan(
@@ -37,13 +45,13 @@ async def create_scan(
         canopy_loss=scan.canopy_loss,
         immediate_action=scan.immediate_action,
         image_url=scan.image_path,
-        created_at=scan.created_at.isoformat() if scan.created_at else None
+        created_at=_created_at_str(scan.created_at)
     )
 
 @router.get("", response_model=List[ScanResponse])
 def list_scans(
     all_scans: bool = Query(False, alias="all"),
-    db: Session = Depends(get_db),
+    db = Depends(get_db),
     current_user: Optional[User] = Depends(get_optional_current_user)
 ):
     target_user_id = None
@@ -63,13 +71,13 @@ def list_scans(
             canopy_loss=s.canopy_loss,
             immediate_action=s.immediate_action,
             image_url=s.image_path,
-            created_at=s.created_at.isoformat() if s.created_at else None
+            created_at=_created_at_str(s.created_at)
         )
         for s in scans
     ]
 
 @router.get("/{scan_id}", response_model=ScanResponse)
-def get_scan(scan_id: str, db: Session = Depends(get_db)):
+def get_scan(scan_id: str, db = Depends(get_db)):
     scan = ScanService.get_scan_by_id(db, scan_id)
     if not scan:
         raise HTTPException(status_code=404, detail=f"Scan with ID '{scan_id}' not found.")
@@ -85,5 +93,5 @@ def get_scan(scan_id: str, db: Session = Depends(get_db)):
         canopy_loss=scan.canopy_loss,
         immediate_action=scan.immediate_action,
         image_url=scan.image_path,
-        created_at=scan.created_at.isoformat() if scan.created_at else None
+        created_at=_created_at_str(scan.created_at)
     )

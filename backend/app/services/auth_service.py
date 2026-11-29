@@ -1,8 +1,7 @@
 import uuid
-from datetime import datetime, timedelta
+from datetime import datetime, timedelta, timezone
 from typing import Optional, Tuple
 from fastapi import HTTPException, status
-from sqlalchemy.orm import Session
 
 from backend.app.models.user import User, UserSession
 from backend.app.core.security import hash_password, verify_password, generate_session_token
@@ -10,9 +9,10 @@ from backend.app.schemas.auth import UserRegisterRequest, ProfileUpdateRequest
 
 SESSION_EXPIRY_DAYS = 30
 
+
 class AuthService:
     @staticmethod
-    def register_user(db: Session, req: UserRegisterRequest) -> Tuple[User, str]:
+    def register_user(db, req: UserRegisterRequest) -> Tuple[User, str]:
         # Validate password match if confirm_password provided
         if req.confirm_password and req.password != req.confirm_password:
             raise HTTPException(
@@ -22,7 +22,7 @@ class AuthService:
 
         # Check existing user
         clean_email = req.email.strip().lower()
-        existing = db.query(User).filter(User.email == clean_email).first()
+        existing = User.get_by_email(db, clean_email)
         if existing:
             raise HTTPException(
                 status_code=status.HTTP_400_BAD_REQUEST,
@@ -40,18 +40,16 @@ class AuthService:
             preferred_language=req.preferred_language or "English (EN)",
             created_at=datetime.utcnow()
         )
-        db.add(new_user)
-        db.commit()
-        db.refresh(new_user)
+        new_user.save(db)
 
         # Create session
         token = AuthService._create_session(db, new_user.id)
         return new_user, token
 
     @staticmethod
-    def authenticate_user(db: Session, email: str, password: str) -> Tuple[User, str]:
+    def authenticate_user(db, email: str, password: str) -> Tuple[User, str]:
         clean_email = email.strip().lower()
-        user = db.query(User).filter(User.email == clean_email).first()
+        user = User.get_by_email(db, clean_email)
         if not user or not verify_password(password, user.password_hash):
             raise HTTPException(
                 status_code=status.HTTP_401_UNAUTHORIZED,
@@ -63,7 +61,7 @@ class AuthService:
         return user, token
 
     @staticmethod
-    def _create_session(db: Session, user_id: str) -> str:
+    def _create_session(db, user_id: str) -> str:
         token = generate_session_token()
         session = UserSession(
             id=f"sess_{uuid.uuid4().hex[:12]}",
@@ -72,36 +70,33 @@ class AuthService:
             created_at=datetime.utcnow(),
             expires_at=datetime.utcnow() + timedelta(days=SESSION_EXPIRY_DAYS)
         )
-        db.add(session)
-        db.commit()
+        session.save(db)
         return token
 
     @staticmethod
-    def get_user_by_token(db: Session, token: str) -> Optional[User]:
+    def get_user_by_token(db, token: str) -> Optional[User]:
         if not token:
             return None
-        session = db.query(UserSession).filter(UserSession.token == token).first()
+        session = UserSession.get_by_token(db, token)
         if not session:
             return None
-        if session.expires_at and session.expires_at < datetime.utcnow():
-            db.delete(session)
-            db.commit()
+        if session.expires_at and session.expires_at < datetime.now(timezone.utc):
+            session.delete(db)
             return None
-        return session.user
+        return User.get_by_id(db, session.user_id)
 
     @staticmethod
-    def logout_user(db: Session, token: str) -> bool:
+    def logout_user(db, token: str) -> bool:
         if not token:
             return False
-        session = db.query(UserSession).filter(UserSession.token == token).first()
+        session = UserSession.get_by_token(db, token)
         if session:
-            db.delete(session)
-            db.commit()
+            session.delete(db)
             return True
         return False
 
     @staticmethod
-    def update_profile(db: Session, user: User, req: ProfileUpdateRequest) -> User:
+    def update_profile(db, user: User, req: ProfileUpdateRequest) -> User:
         if req.full_name is not None:
             user.full_name = req.full_name.strip()
         if req.location is not None:
@@ -114,12 +109,11 @@ class AuthService:
             user.main_crop = req.main_crop.strip()
         if req.farm_size is not None:
             user.farm_size = req.farm_size.strip()
-        db.commit()
-        db.refresh(user)
+        user.save(db)
         return user
 
     @staticmethod
-    def save_profile_photo(db: Session, user: User, file_bytes: bytes, original_filename: str, content_type: str) -> User:
+    def save_profile_photo(db, user: User, file_bytes: bytes, original_filename: str, content_type: str) -> User:
         import os
         from PIL import Image
         import io
@@ -180,12 +174,11 @@ class AuthService:
             f.write(file_bytes)
 
         user.profile_photo_url = f"/uploads/profile/{unique_name}"
-        db.commit()
-        db.refresh(user)
+        user.save(db)
         return user
 
     @staticmethod
-    def delete_profile_photo(db: Session, user: User) -> User:
+    def delete_profile_photo(db, user: User) -> User:
         import os
         profile_dir = os.path.join(os.path.dirname(os.path.dirname(os.path.dirname(__file__))), "uploads", "profile")
         if user.profile_photo_url and user.profile_photo_url.startswith("/uploads/profile/"):
@@ -198,6 +191,5 @@ class AuthService:
                     print(f"[AuthService] Error removing photo {old_path}: {e}")
 
         user.profile_photo_url = None
-        db.commit()
-        db.refresh(user)
+        user.save(db)
         return user

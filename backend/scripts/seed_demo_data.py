@@ -1,10 +1,9 @@
-"""AgroAI Demo Data Seeder.
+"""AgroAI Demo Data Seeder (Firebase Firestore).
 
 Creates the standard demo account and realistic field scans:
 - Demo Farmer: Ramesh Patel (ramesh@agrofield.ai / Password123!)
 - Location: Lucknow Farm, Uttar Pradesh
 - Crops: Tomato, Paddy Rice, Maize, Potato
-- Realistic pathology distribution and diagnostics
 
 Run:
   python backend/scripts/seed_demo_data.py
@@ -17,7 +16,7 @@ from datetime import datetime, timedelta
 # Ensure repo root is on sys.path
 sys.path.insert(0, os.path.abspath(os.path.join(os.path.dirname(__file__), "..", "..")))
 
-from backend.app.database.session import SessionLocal, init_db, DEMO_USER_ID, DEMO_USER_EMAIL
+from backend.app.database.session import init_db, get_db, DEMO_USER_ID, DEMO_USER_EMAIL
 from backend.app.models.user import User
 from backend.app.models.scan import Scan
 from backend.app.core.security import hash_password
@@ -103,14 +102,16 @@ DEMO_SCANS = [
     }
 ]
 
+
 def seed():
-    print("[Seed] Initializing database...")
+    print("[Seed] Initializing Firebase Firestore...")
     init_db()
-    db = SessionLocal()
+
+    db = next(get_db())
 
     try:
         # 1. Upsert Demo User
-        user = db.query(User).filter(User.email == DEMO_USER_EMAIL).first()
+        user = User.get_by_email(db, DEMO_USER_EMAIL)
         if not user:
             user = User(
                 id=DEMO_USER_ID,
@@ -121,9 +122,7 @@ def seed():
                 preferred_language="English (EN)",
                 created_at=datetime.utcnow() - timedelta(days=60)
             )
-            db.add(user)
-            db.commit()
-            db.refresh(user)
+            user.save(db)
             print(f"[Seed] Created demo user: {user.full_name} ({user.email})")
         else:
             print(f"[Seed] Existing demo user found: {user.full_name} ({user.email})")
@@ -131,7 +130,7 @@ def seed():
         # 2. Seed Realistic Scans for Demo User
         now = datetime.utcnow()
         for item in DEMO_SCANS:
-            existing = db.query(Scan).filter(Scan.id == item["id"]).first()
+            existing = Scan.get_by_id(db, item["id"])
             if not existing:
                 scan = Scan(
                     id=item["id"],
@@ -148,20 +147,17 @@ def seed():
                     immediate_action=item["immediate_action"],
                     created_at=now - timedelta(hours=item["hours_ago"])
                 )
-                db.add(scan)
+                scan.save(db)
                 print(f"[Seed] Added demo scan: {item['id']} ({item['crop_name']} - {item['possible_issue']})")
 
-        db.commit()
         print("[Seed] Demo seeding successfully completed!")
         print(f"  Demo Account Login: {DEMO_USER_EMAIL}")
         print(f"  Demo Account Password: Password123!")
 
     except Exception as e:
-        db.rollback()
         print(f"[Seed] Error: {e}")
         raise
-    finally:
-        db.close()
+
 
 if __name__ == "__main__":
     seed()
