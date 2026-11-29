@@ -28,20 +28,26 @@ def get_firebase_app():
             "FIREBASE_SERVICE_ACCOUNT_PATH",
             os.path.join(os.path.dirname(os.path.dirname(os.path.dirname(__file__))), "firebase", "serviceAccountKey.json"),
         )
-        if os.path.exists(cred_path):
-            cred = credentials.Certificate(cred_path)
-        else:
-            # Fall back to default application credentials (e.g. Render / GCP)
-            cred = credentials.ApplicationDefault()
-        _FIREBASE_APP = firebase_admin.initialize_app(cred)
+        try:
+            if os.path.exists(cred_path):
+                cred = credentials.Certificate(cred_path)
+            else:
+                # Fall back to default application credentials (e.g. Render / GCP)
+                cred = credentials.ApplicationDefault()
+            _FIREBASE_APP = firebase_admin.initialize_app(cred)
+        except Exception:
+            # Firebase credentials not available — app will run without Firestore
+            _FIREBASE_APP = None
     return _FIREBASE_APP
 
 
 def get_db():
-    """Return a Firestore client. Call this wherever get_db(Session) was used before."""
+    """Return a Firestore client. Returns None if Firebase is not configured."""
     global _db
     if _db is None:
-        get_firebase_app()
+        app = get_firebase_app()
+        if app is None:
+            return None
         _db = firestore.client()
     return _db
 

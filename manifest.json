@@ -1,0 +1,71 @@
+{
+  "name": "AgroAI - Smart Agriculture Assistant",
+  "short_name": "AgroAI",
+  "description": "AI-powered crop disease detection, weather, irrigation, and nutrient guidance for farmers.",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#FAFAF4",
+  "theme_color": "#00450D",
+  "orientation": "portrait",
+  "scope": "/",
+  "lang": "en",
+  "categories": ["agriculture", "farming", "productivity"],
+  "icons": [
+    {
+      "src": "/assets/agroai-logo.png",
+      "sizes": "48x48",
+      "type": "image/png",
+      "purpose": "any maskable"
+    },
+    {
+      "src": "/assets/agroai-logo.png",
+      "sizes": "72x72",
+      "type": "image/png",
+      "purpose": "any maskable"
+    },
+    {
+      "src": "/assets/agroai-logo.png",
+      "sizes": "96x96",
+      "type": "image/png",
+      "purpose": "any maskable"
+    },
+    {
+      "src": "/assets/agroai-logo.png",
+      "sizes": "144x144",
+      "type": "image/png",
+      "purpose": "any maskable"
+    },
+    {
+      "src": "/assets/agroai-logo.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any maskable"
+    },
+    {
+      "src": "/assets/agroai-logo.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any maskable"
+    }
+  ],
+  "shortcuts": [
+    {
+      "name": "Crop Scanner",
+      "short_name": "Scanner",
+      "url": "#crop-scanner",
+      "icons": [{ "src": "/assets/agroai-logo.png", "sizes": "192x192" }]
+    },
+    {
+      "name": "Weather",
+      "short_name": "Weather",
+      "url": "#weather",
+      "icons": [{ "src": "/assets/agroai-logo.png", "sizes": "192x192" }]
+    },
+    {
+      "name": "Dashboard",
+      "short_name": "Dashboard",
+      "url": "#dashboard",
+      "icons": [{ "src": "/assets/agroai-logo.png", "sizes": "192x192" }]
+    }
+  ]
+}

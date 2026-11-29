@@ -41,7 +41,10 @@ def init_db():
 
     from backend.app.core.security import hash_password
 
-    get_firebase_app()
+    app = get_firebase_app()
+    if app is None:
+        # Firebase not configured — skip demo user creation (app still starts)
+        return
 
     users = users_collection()
 
