@@ -7,7 +7,7 @@ from backend.app.models.user import User, UserSession
 from backend.app.core.security import hash_password, verify_password, generate_session_token
 from backend.app.schemas.auth import UserRegisterRequest, ProfileUpdateRequest
 
-SESSION_EXPIRY_DAYS = 30
+SESSION_EXPIRY_DAYS = 30  # Render redeploy fix - force new build
 
 
 class AuthService:
