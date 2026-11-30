@@ -1,4 +1,5 @@
 from fastapi import APIRouter, Depends, UploadFile, File, status
+from datetime import datetime
 from backend.app.database.session import get_db
 from backend.app.schemas.auth import (
     UserRegisterRequest,
@@ -13,6 +14,15 @@ from backend.app.models.user import User
 
 router = APIRouter()
 
+
+def _created_at_str(dt) -> str:
+    if not dt:
+        return None
+    if isinstance(dt, str):
+        return dt
+    return dt.isoformat() if hasattr(dt, "isoformat") else str(dt)
+
+
 def _to_user_response(user: User) -> UserResponse:
     return UserResponse(
         id=user.id,
@@ -24,7 +34,7 @@ def _to_user_response(user: User) -> UserResponse:
         farm_name=user.farm_name,
         main_crop=user.main_crop,
         farm_size=user.farm_size,
-        created_at=user.created_at.isoformat() if user.created_at else None
+        created_at=_created_at_str(user.created_at)
     )
 
 @router.post("/register", response_model=AuthResponse, status_code=status.HTTP_201_CREATED)
