@@ -172,8 +172,9 @@ window.AgroGreeting = {
   },
   getGreeting: function(lang) {
     const h = new Date().getHours();
-    let key = 'morning';
-    if (h >= 12 && h < 17) key = 'afternoon';
+    let key;
+    if (h >= 5 && h < 12) key = 'morning';
+    else if (h >= 12 && h < 17) key = 'afternoon';
     else if (h >= 17 && h < 21) key = 'evening';
     else key = 'night';
     return this.GREETINGS[lang][key];
