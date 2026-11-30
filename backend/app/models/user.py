@@ -79,6 +79,7 @@ class User:
             "id": self.id,
             "full_name": self.full_name,
             "email": self.email,
+            "password_hash": self.password_hash,
             "location": self.location,
             "preferred_language": self.preferred_language,
             "profile_photo_url": self.profile_photo_url,
